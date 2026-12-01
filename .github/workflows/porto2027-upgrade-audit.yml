@@ -1,0 +1,36 @@
+name: Porto 2027 Upgrade Audit (read-only)
+
+on:
+  push:
+    branches: [porto2027-upgrade-audit]
+  workflow_dispatch:
+    inputs:
+      event_id:
+        description: "Bizzabo event id (blank = auto-detect MVU 2027)"
+        required: false
+        default: ""
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests
+      - name: Audit
+        env:
+          BIZZABO_CLIENT_ID:     ${{ secrets.BIZZABO_CLIENT_ID }}
+          BIZZABO_CLIENT_SECRET: ${{ secrets.BIZZABO_CLIENT_SECRET }}
+          BIZZABO_ACCOUNT_ID:    "129966"
+          PORTO_EVENT_ID:        ${{ github.event.inputs.event_id }}
+        run: python porto2027_upgrade_audit.py
+      - name: Upload private artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: porto2027-upgrade-audit
+          path: porto2027_upgrade_audit.csv
+          retention-days: 3

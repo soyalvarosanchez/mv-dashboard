@@ -28,9 +28,20 @@ jobs:
           BIZZABO_ACCOUNT_ID:    "129966"
           PORTO_EVENT_ID:        ${{ github.event.inputs.event_id }}
         run: python porto2027_upgrade_audit.py
-      - name: Upload private artifact
+      # Repo is PUBLIC: artifacts are downloadable by any GitHub user, so the
+      # PII CSVs are encrypted (AES-256 + RSA-wrapped key, audit_pubkey.pem).
+      # Only the holder of the matching private key can read them.
+      - name: Encrypt outputs
+        run: |
+          mkdir enc
+          tar czf data.tgz porto2027_upgrade_audit.csv porto2027_all_regs.csv
+          openssl rand -hex 32 > key.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in data.tgz -out enc/data.tgz.enc -pass file:key.txt
+          openssl pkeyutl -encrypt -pubin -inkey audit_pubkey.pem -pkeyopt rsa_padding_mode:oaep -in key.txt -out enc/key.bin
+          rm -f key.txt data.tgz porto2027_upgrade_audit.csv porto2027_all_regs.csv
+      - name: Upload encrypted artifact
         uses: actions/upload-artifact@v4
         with:
-          name: porto2027-upgrade-audit
-          path: porto2027_upgrade_audit.csv
-          retention-days: 3
+          name: porto2027-upgrade-audit-enc
+          path: enc/
+          retention-days: 1

@@ -215,6 +215,25 @@ def main():
             w.writerows(sorted(rows, key=lambda x: (x["status"] != "OK", x["status"], x["holder_name"])))
     print(f"\nWrote {len(rows)} rows to {OUT}")
 
+    # Full export of every registration (valid + invalid) for offline matching.
+    # Encrypted by the workflow before upload — the repo is public.
+    with open("porto2027_all_regs.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["reg_id", "order_id", "ticket_id", "ticket_name", "validity",
+                    "ticket_status", "payment_status", "price", "charge", "discount",
+                    "currency", "created", "registration_date", "swapped",
+                    "holder_first", "holder_last", "holder_email",
+                    "buyer_first", "buyer_last", "buyer_email"])
+        for r in regs:
+            p_, b = r.get("properties") or {}, r.get("billingAddress") or {}
+            w.writerow([r.get("id"), r.get("orderId"), r.get("ticketId"), r.get("ticketName"),
+                        r.get("validity"), r.get("ticketStatus"), r.get("paymentStatus"),
+                        r.get("price"), r.get("charge"), r.get("discount"), r.get("currency"),
+                        r.get("created"), r.get("registrationDate"), r.get("swapped"),
+                        p_.get("firstName"), p_.get("lastName"), p_.get("email"),
+                        b.get("firstName"), b.get("lastName"), b.get("email")])
+    print(f"Wrote {len(regs)} rows to porto2027_all_regs.csv")
+
 
 if __name__ == "__main__":
     main()
